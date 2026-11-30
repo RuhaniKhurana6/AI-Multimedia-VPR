@@ -1,0 +1,3782 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VRP – Voter Registration Login Process</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS
+       Neutral, restrained palette: slate greys, one navy accent,
+       muted status colours. Flat surfaces, thin borders, minimal shadow.
+    ========================================================================= */
+    :root {
+      --bg-page: #f5f6f8;
+      --bg-card: #ffffff;
+      --bg-subtle: #f9fafb;
+      --bg-muted: #f1f3f5;
+
+      --primary: #1f3a8a;
+      --primary-hover: #172c6b;
+      --primary-dark: #14275c;
+      --primary-light: #f2f5fc;
+      --primary-border: #d3dcf0;
+
+      --text-main: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+
+      --border: #d1d5db;
+      --border-light: #e5e7eb;
+
+      --success: #15693b;
+      --success-bg: #f2f8f4;
+      --success-border: #c4dfcd;
+
+      --error: #a3241d;
+      --error-bg: #fcf3f2;
+      --error-border: #efc9c5;
+
+      --warning: #8a5a0b;
+      --warning-bg: #fdf8ee;
+      --warning-border: #ecd9ae;
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
+      --shadow-md: 0 1px 3px rgba(17, 24, 39, 0.05), 0 1px 2px rgba(17, 24, 39, 0.03);
+      --shadow-lg: 0 8px 24px rgba(17, 24, 39, 0.08);
+      --focus-ring: 0 0 0 3px rgba(31, 58, 138, 0.18);
+      --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+    }
+
+    /* =========================================================================
+       HEADER & LAYOUT CONTAINER
+    ========================================================================= */
+    /* Solid navy band; the stepper card overlaps its lower edge */
+    .app-header {
+      background: var(--primary-dark);
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: #ffffff;
+      padding-bottom: 52px;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 22px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .app-subtitle {
+      margin: 1px 0 0;
+      font-size: 0.85rem;
+      color: #b9c4e2;
+      font-weight: 400;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.3;
+    }
+
+    .header-meta-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8f9dc6;
+    }
+
+    .header-meta-value {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .main-container {
+      max-width: 960px;
+      margin: -40px auto 56px;
+      padding: 0 20px;
+      position: relative;
+    }
+
+    /* =========================================================================
+       PROGRESS INDICATOR STEPPER
+    ========================================================================= */
+    .stepper-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08), 0 1px 3px rgba(17, 24, 39, 0.06);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+
+    .stepper {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      position: relative;
+    }
+
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-item:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 13px;
+      left: calc(50% + 22px);
+      width: calc(100% - 36px);
+      height: 1px;
+      background-color: var(--border);
+      z-index: 0;
+      transition: background-color 0.25s ease;
+    }
+
+    .step-item.completed:not(:last-child)::after {
+      background-color: var(--primary);
+    }
+
+    .step-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      position: relative;
+      z-index: 2;
+      transition: all 0.2s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-label {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .step-item.active .step-circle {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(31, 58, 138, 0.1);
+    }
+
+    .step-item.active .step-label {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .step-item.completed .step-circle {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .step-item.completed .step-label {
+      color: var(--text-secondary);
+    }
+
+    .step-item.error .step-circle {
+      background: var(--error);
+      border-color: var(--error);
+      color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(163, 36, 29, 0.1);
+    }
+
+    .step-item.error .step-label {
+      color: var(--error);
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       TEST CASE STATUS BANNER
+    ========================================================================= */
+    .test-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-left: 3px solid var(--primary);
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .test-banner strong {
+      color: var(--text-main);
+    }
+
+    .test-banner.visible {
+      display: flex;
+    }
+
+    /* =========================================================================
+       WORKFLOW SECTION CARDS
+    ========================================================================= */
+    .workflow-section {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      margin-bottom: 20px;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .workflow-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      padding: 22px 28px 18px;
+      border-bottom: 1px solid var(--border-light);
+      background: linear-gradient(180deg, var(--bg-subtle) 0%, var(--bg-card) 100%);
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .section-icon {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: var(--radius-md);
+      background: var(--primary-light);
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    /* Group headings inside the registration form */
+    .form-subhead {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin: 4px 0 8px;
+    }
+
+    .form-subhead::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-light);
+    }
+
+    .form-grid .form-subhead:not(:first-child) {
+      margin-top: 14px;
+    }
+
+    .section-step-tag {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+
+    .section-desc {
+      margin: 4px 0 0;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+    }
+
+    .section-body {
+      padding: 24px 28px 28px;
+    }
+
+    /* =========================================================================
+       FORMS, INPUTS & VALIDATION FEEDBACK
+    ========================================================================= */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 22px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 550;
+      color: var(--text-main);
+    }
+
+    .required-mark {
+      color: var(--error);
+      margin-left: 2px;
+      font-weight: 600;
+    }
+
+    .live-counter {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color 0.2s ease;
+    }
+
+    .live-counter.valid {
+      color: var(--success);
+    }
+
+    .live-counter.invalid {
+      color: var(--error);
+    }
+
+    .age-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 4px;
+      display: none;
+    }
+
+    .age-badge.visible {
+      display: inline-block;
+    }
+
+    .age-badge.eligible {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .age-badge.ineligible {
+      background: var(--error-bg);
+      color: var(--error);
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="date"],
+    input[type="tel"],
+    select,
+    textarea {
+      width: 100%;
+      height: 40px;
+      padding: 8px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background-color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #9ca3af;
+    }
+
+    textarea {
+      height: auto;
+      resize: vertical;
+      min-height: 84px;
+      line-height: 1.5;
+    }
+
+    input:hover:not(:disabled):not(:focus),
+    select:hover:not(:disabled):not(:focus),
+    textarea:hover:not(:disabled):not(:focus) {
+      border-color: #9ca3af;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--focus-ring);
+    }
+
+    input.is-invalid,
+    select.is-invalid,
+    textarea.is-invalid {
+      border-color: var(--error);
+    }
+
+    input.is-invalid:focus,
+    select.is-invalid:focus,
+    textarea.is-invalid:focus {
+      box-shadow: 0 0 0 3px rgba(163, 36, 29, 0.14);
+    }
+
+    input.is-valid,
+    select.is-valid,
+    textarea.is-valid {
+      border-color: #8fbf9f;
+    }
+
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+      background-color: var(--bg-muted);
+      border-color: var(--border-light);
+      color: var(--text-muted);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .password-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrapper input {
+      padding-right: 64px;
+    }
+
+    .toggle-pwd-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--primary);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .toggle-pwd-btn:hover:not(:disabled) {
+      background: var(--primary-light);
+    }
+
+    .field-hint {
+      margin-top: 5px;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+
+    .validation-msg {
+      margin-top: 4px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      min-height: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .validation-msg.error {
+      color: var(--error);
+    }
+
+    .validation-msg.success {
+      color: var(--success);
+    }
+
+    /* =========================================================================
+       ALERT BOXES
+    ========================================================================= */
+    .alert {
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      border: 1px solid transparent;
+      border-left-width: 3px;
+      color: var(--text-main);
+    }
+
+    .alert.visible {
+      display: flex;
+    }
+
+    .alert-icon {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      margin-top: 1px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Segoe UI Symbol", "Apple Symbols", var(--font-sans);
+      font-variant-emoji: text;
+      font-size: 0.7rem;
+      line-height: 1;
+      color: #ffffff;
+      background: currentColor;
+    }
+
+    .alert-content {
+      color: var(--text-secondary);
+    }
+
+    .alert-content strong {
+      display: block;
+      margin-bottom: 2px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .alert-success {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      border-left-color: var(--success);
+    }
+
+    .alert-error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      border-left-color: var(--error);
+    }
+
+    .alert-warning {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+      border-left-color: var(--warning);
+    }
+
+    .alert-info {
+      background: var(--primary-light);
+      border-color: var(--primary-border);
+      border-left-color: var(--primary);
+    }
+
+    /* Single-line notice: heading and detail sit on one line */
+    .alert-compact {
+      padding: 9px 14px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      align-items: center;
+    }
+
+    .alert-compact .alert-icon {
+      margin-top: 0;
+    }
+
+    .alert-compact .alert-content strong {
+      display: inline;
+      margin-right: 4px;
+    }
+
+    .alert-success .alert-icon { background: var(--success); }
+    .alert-error .alert-icon { background: var(--error); }
+    .alert-warning .alert-icon { background: var(--warning); }
+    .alert-info .alert-icon { background: var(--primary); }
+
+    /* =========================================================================
+       BUTTONS
+    ========================================================================= */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 18px;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--text-main);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+      border-color: #9ca3af;
+    }
+
+    .btn-danger-outline {
+      background-color: #ffffff;
+      color: var(--error);
+      border-color: var(--error-border);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: var(--error-bg);
+      border-color: var(--error);
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 12px;
+      font-size: 0.8rem;
+    }
+
+    /* =========================================================================
+       CREDENTIALS & DISPATCH PANEL
+    ========================================================================= */
+    .credentials-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      margin-top: 6px;
+    }
+
+    .info-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+
+    .info-panel h3 {
+      margin: 0 0 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cred-box {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+
+    .cred-box h3 {
+      font-weight: 600;
+      color: var(--text-main) !important;
+    }
+
+    .cred-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .cred-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .cred-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+
+    .cred-value {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .email-preview-meta {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-light);
+      line-height: 1.75;
+    }
+
+    .email-preview-meta strong {
+      font-weight: 500;
+      display: inline-block;
+      min-width: 64px;
+    }
+
+    .email-preview-meta span {
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    /* =========================================================================
+       LOGIN SECTION EXTRAS
+    ========================================================================= */
+    .login-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .attempts-meter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .attempts-meter strong {
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .attempt-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .attempt-dot {
+      width: 22px;
+      height: 6px;
+      border-radius: 3px;
+      background: #cfd8ea;
+      transition: background 0.2s ease;
+    }
+
+    .attempt-dot.used {
+      background: var(--error);
+    }
+
+    /* =========================================================================
+       DOCUMENT UPLOAD DROPZONE & METADATA
+    ========================================================================= */
+    .dropzone {
+      border: 1px dashed #b8bec7;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      padding: 32px 20px;
+      text-align: center;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .dropzone.is-valid {
+      border-style: solid;
+      border-color: var(--success-border);
+      background: var(--success-bg);
+    }
+
+    .dropzone.is-invalid {
+      border-style: solid;
+      border-color: var(--error-border);
+      background: var(--error-bg);
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dropzone-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 12px;
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+    }
+
+    .dropzone-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin: 0 0 4px;
+    }
+
+    .dropzone-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .file-meta-card {
+      display: none;
+      margin-top: 16px;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .file-meta-card.visible {
+      display: block;
+    }
+
+    .file-meta-card > div:first-child {
+      font-size: 0.8rem !important;
+      font-weight: 600 !important;
+      color: var(--text-secondary) !important;
+    }
+
+    .file-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .meta-item {
+      background: var(--bg-subtle);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+    }
+
+    .meta-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .meta-value {
+      margin-top: 3px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    /* =========================================================================
+       FINAL RESULT & VOTER ID CARD
+    ========================================================================= */
+    .result-hero {
+      border-radius: var(--radius-md);
+      padding: 28px 22px;
+      text-align: center;
+      margin-bottom: 20px;
+      border: 1px solid transparent;
+    }
+
+    .result-hero #resultIcon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Segoe UI Symbol", "Apple Symbols", var(--font-sans);
+      font-variant-emoji: text;
+      font-size: 1.2rem !important;
+      color: #ffffff;
+    }
+
+    .result-hero.approved {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .result-hero.approved #resultIcon { background: var(--success); }
+
+    .result-hero.declined {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+
+    .result-hero.declined #resultIcon { background: var(--error); }
+
+    .result-hero h2 {
+      margin: 14px 0 4px;
+      font-size: 1.35rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .result-hero p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .sim-id-card {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      margin: 20px auto 28px;
+      max-width: 580px;
+      position: relative;
+      overflow: hidden;
+      padding: 0 0 22px;
+    }
+
+    .sim-id-ribbon {
+      background: var(--primary);
+      color: #e6ebf7;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-align: left;
+      padding: 10px 24px;
+      text-transform: uppercase;
+    }
+
+    .sim-id-number-box {
+      padding: 18px 24px 16px;
+      margin: 0 0 16px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sim-id-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    .sim-id-code {
+      font-family: var(--font-mono);
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    .sim-id-details {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px 22px;
+      font-size: 0.88rem;
+      margin: 0;
+      padding: 0 24px;
+    }
+
+    .sim-id-details dt {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    .sim-id-details dd {
+      margin: 2px 0 0;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .audit-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.86rem;
+      margin-top: 12px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .audit-table th,
+    .audit-table td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+    }
+
+    .audit-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .audit-table th {
+      background: var(--bg-subtle);
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .audit-table td {
+      color: var(--text-secondary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 4px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-pill.pass {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .status-pill.fail {
+      background: var(--error-bg);
+      color: var(--error);
+    }
+
+    /* =========================================================================
+       COLLAPSIBLE TEST CASES PANEL
+    ========================================================================= */
+    .testing-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .testing-toggle {
+      width: 100%;
+      background: var(--bg-card);
+      border: none;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+    }
+
+    .testing-toggle:hover {
+      background: var(--bg-subtle);
+    }
+
+    .testing-toggle:focus-visible {
+      outline: none;
+      box-shadow: inset var(--focus-ring);
+    }
+
+    .testing-toggle-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .testing-toggle-title svg {
+      color: var(--text-muted);
+      width: 17px;
+      height: 17px;
+    }
+
+    .count-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+    }
+
+    .testing-toggle-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-weight: 400;
+    }
+
+    .chevron {
+      transition: transform 0.2s ease;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .testing-toggle[aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+    }
+
+    .testing-body {
+      display: none;
+      padding: 0;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .testing-body.open {
+      display: block;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    .test-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .test-table th,
+    .test-table td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: middle;
+      color: var(--text-secondary);
+    }
+
+    .test-table th:first-child,
+    .test-table td:first-child {
+      padding-left: 24px;
+    }
+
+    .test-table th:last-child,
+    .test-table td:last-child {
+      padding-right: 24px;
+    }
+
+    .test-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .test-table td strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .test-table th {
+      background: var(--bg-subtle);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .test-table tr:hover td {
+      background: var(--bg-subtle);
+    }
+
+    .cat-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .cat-reg { border-left: 3px solid #1f3a8a; }
+    .cat-login { border-left: 3px solid #5b4b9a; }
+    .cat-doc { border-left: 3px solid #a06a12; }
+    .cat-e2e { border-left: 3px solid #15693b; }
+
+    /* =========================================================================
+       FOOTER
+    ========================================================================= */
+    .app-footer {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 36px;
+      padding: 22px 16px 0;
+      border-top: 1px solid var(--border-light);
+      line-height: 1.7;
+    }
+
+    .footer-brand {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS
+    ========================================================================= */
+    @media (max-width: 768px) {
+
+      .form-grid,
+      .credentials-grid,
+      .login-layout,
+      .file-meta-grid,
+      .sim-id-details {
+        grid-template-columns: 1fr;
+      }
+
+      .stepper {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .step-item {
+        flex-direction: row;
+        text-align: left;
+        gap: 12px;
+      }
+
+      .step-item:not(:last-child)::after {
+        display: none;
+      }
+
+      .step-label {
+        margin-top: 0;
+        font-size: 0.86rem;
+      }
+
+      .section-header {
+        padding: 18px 18px 14px;
+      }
+
+      .section-icon {
+        width: 38px;
+        height: 38px;
+      }
+
+      .header-meta {
+        display: none;
+      }
+
+      .section-body {
+        padding: 18px 18px 22px;
+      }
+
+      .app-title {
+        font-size: 1.05rem;
+      }
+
+      .btn-row,
+      .btn-row .btn-group {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+
+  <!-- =========================================================================
+       APPLICATION HEADER
+  ========================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <path d="M7 8h10"></path>
+            <path d="M7 12h6"></path>
+            <path d="M7 16h4"></path>
+            <polyline points="15 15 17 17 20 13"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1 class="app-title">VRP – Voter Registration Login Process</h1>
+          <p class="app-subtitle">Algorithm &amp; Validation Demonstration</p>
+        </div>
+      </div>
+
+      <div class="header-meta" aria-hidden="true">
+        <span class="header-meta-label">Current step</span>
+        <span class="header-meta-value" id="headerStepMeta">1 of 5 · Registration</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       MAIN CONTENT WRAPPER
+  ========================================================================== -->
+  <main class="main-container">
+
+    <!-- Progress Indicator: Registration → Credentials → Login → Document Verification → Result -->
+    <nav class="stepper-card" aria-label="Application Progress">
+      <ol class="stepper" id="progressStepper">
+        <li class="step-item active" data-step="1" aria-current="step">
+          <div class="step-circle" id="stepCircle1">1</div>
+          <span class="step-label">Registration</span>
+        </li>
+        <li class="step-item" data-step="2">
+          <div class="step-circle" id="stepCircle2">2</div>
+          <span class="step-label">Credentials</span>
+        </li>
+        <li class="step-item" data-step="3">
+          <div class="step-circle" id="stepCircle3">3</div>
+          <span class="step-label">Login</span>
+        </li>
+        <li class="step-item" data-step="4">
+          <div class="step-circle" id="stepCircle4">4</div>
+          <span class="step-label">Document Verification</span>
+        </li>
+        <li class="step-item" data-step="5">
+          <div class="step-circle" id="stepCircle5">5</div>
+          <span class="step-label">Result</span>
+        </li>
+      </ol>
+    </nav>
+
+    <!-- Notification banner when a Test Case is triggered -->
+    <div class="test-banner" id="testCaseBanner" role="status" aria-live="polite">
+      <div id="testCaseBannerText"></div>
+      <button type="button" class="btn btn-secondary btn-sm" id="dismissTestBannerBtn">Dismiss</button>
+    </div>
+
+    <!-- =======================================================================
+         STEP 1: REGISTRATION SECTION
+    ======================================================================== -->
+    <section class="workflow-section active" id="sectionRegistration" aria-labelledby="regHeading">
+      <div class="section-header">
+        <div class="section-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></div>
+        <div>
+          <span class="section-step-tag">Step 1 of 5</span>
+          <h2 class="section-title" id="regHeading">Applicant Registration</h2>
+          <p class="section-desc">Enter fictional dummy details below. All fields marked with <span
+              class="required-mark">*</span> are mandatory.</p>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <!-- Form-level alert for registration errors or underage decline -->
+        <div class="alert alert-error" id="regFormAlert" role="alert" aria-live="assertive">
+          <span class="alert-icon" aria-hidden="true">&#9888;</span>
+          <div class="alert-content" id="regFormAlertText"></div>
+        </div>
+
+        <!-- novalidate disables native browser tooltips so custom JS validations always run -->
+        <form id="registrationForm" novalidate autocomplete="off">
+          <div class="form-grid">
+
+            <div class="form-subhead">Personal details</div>
+
+            <!-- 1. First Name -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="firstName">First Name <span class="required-mark" aria-hidden="true">*</span></label>
+              </div>
+              <input type="text" id="firstName" name="firstName" placeholder="e.g., Aarav" aria-required="true"
+                aria-describedby="firstNameMsg" />
+              <div class="validation-msg" id="firstNameMsg" role="alert" aria-live="polite"></div>
+            </div>
+
+            <!-- 2. Last Name -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="lastName">Last Name <span class="required-mark" aria-hidden="true">*</span></label>
+              </div>
+              <input type="text" id="lastName" name="lastName" placeholder="e.g., Sharma" aria-required="true"
+                aria-describedby="lastNameMsg" />
+              <div class="validation-msg" id="lastNameMsg" role="alert" aria-live="polite"></div>
+            </div>
+
+            <!-- 3. Gender -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="gender">Gender <span class="required-mark" aria-hidden="true">*</span></label>
+              </div>
+              <select id="gender" name="gender" aria-required="true" aria-describedby="genderMsg">
+                <option value="">-- Select Gender --</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Non-Binary">Non-Binary</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+              <div class="validation-msg" id="genderMsg" role="alert" aria-live="polite"></div>
+            </div>
+
+            <!-- 4. Date of Birth -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="dob">Date of Birth <span class="required-mark" aria-hidden="true">*</span></label>
+                <span class="age-badge" id="ageBadge" aria-live="polite"></span>
+              </div>
+              <input type="date" id="dob" name="dob" aria-required="true" aria-describedby="dobMsg" />
+              <div class="field-hint">Applicant must be at least 18 years old. Future dates are not allowed.</div>
+              <div class="validation-msg" id="dobMsg" role="alert" aria-live="polite"></div>
+            </div>
+
+            <div class="form-subhead">Contact details</div>
+
+            <!-- 5. Email Address -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="email">Email Address <span class="required-mark" aria-hidden="true">*</span></label>
+              </div>
+              <input type="email" id="email" name="email" placeholder="e.g., name@example.com" aria-required="true"
+                aria-describedby="emailMsg" />
+              <div class="validation-msg" id="emailMsg" role="alert" aria-live="polite"></div>
+            </div>
+
+            <!-- 6. Mobile Number -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="mobile">Mobile Number <span class="required-mark" aria-hidden="true">*</span></label>
+                <span class="live-counter" id="mobileCounter" aria-live="polite">0/10</span>
+              </div>
+              <input type="tel" id="mobile" name="mobile" maxlength="10" inputmode="numeric"
+                placeholder="Enter exactly 10 digits" aria-required="true" aria-describedby="mobileHint mobileMsg" />
+              <div class="field-hint" id="mobileHint">Digits only (0–9). Maximum 10 digits allowed.</div>
+              <div class="validation-msg" id="mobileMsg" role="alert" aria-live="polite"></div>
+            </div>
+
+            <!-- 7. Residential Address -->
+            <div class="form-group full-width">
+              <div class="label-row">
+                <label for="address">Residential Address <span class="required-mark" aria-hidden="true">*</span></label>
+              </div>
+              <textarea id="address" name="address"
+                placeholder="e.g., 42 Maple Avenue, Academic Block B, Fictional City 560001" aria-required="true"
+                aria-describedby="addressMsg"></textarea>
+              <div class="validation-msg" id="addressMsg" role="alert" aria-live="polite"></div>
+            </div>
+
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="clearRegFormBtn">Clear Form</button>
+            <button type="submit" class="btn btn-primary" id="submitRegBtn">
+              Validate &amp; Register &rarr;
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         STEP 2: REGISTRATION SUCCESS & SIMULATED CREDENTIAL DISPATCH
+    ======================================================================== -->
+    <section class="workflow-section" id="sectionCredentials" aria-labelledby="credHeading">
+      <div class="section-header">
+        <div class="section-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></div>
+        <div>
+          <span class="section-step-tag">Step 2 of 5</span>
+          <h2 class="section-title" id="credHeading">Registration Confirmation &amp; Simulated Credential Dispatch</h2>
+          <p class="section-desc">Fictional login credentials are generated locally in your browser. No real email is
+            sent.</p>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <!-- Registration Successful Alert -->
+        <div class="alert alert-success visible" id="regSuccessAlert" role="status">
+          <span class="alert-icon" aria-hidden="true">&#10004;</span>
+          <div class="alert-content">
+            <strong>Registration Successful.</strong>
+            <span>Registration Login ID: <code id="regLoginIdInline"
+                style="font-family: var(--font-mono); font-weight: 700;"></code></span>
+          </div>
+        </div>
+
+        <!-- Simulated Dispatch Success Alert -->
+        <div class="alert alert-info visible" id="dispatchSuccessAlert" role="status" aria-live="polite">
+          <span class="alert-icon" aria-hidden="true">&#9993;</span>
+          <div class="alert-content">
+            <strong>Your login credentials have been generated successfully. Please check your registered
+              email.</strong>
+            <span id="dispatchEmailNote"></span>
+          </div>
+        </div>
+
+        <!-- Simulated Dispatch Failure Alert (shown when testing failure) -->
+        <div class="alert alert-error" id="dispatchFailureAlert" role="alert" aria-live="assertive">
+          <span class="alert-icon" aria-hidden="true">&#10006;</span>
+          <div class="alert-content">
+            <strong>Error: Login credentials could not be generated/dispatched successfully.</strong>
+            <span>Process ended. Click Reset Demo to start a new application.</span>
+          </div>
+        </div>
+
+        <div class="credentials-grid" id="credentialsDisplayArea">
+          <!-- Simulated Email Preview -->
+          <div class="info-panel">
+            <h3>
+              <span>Simulated Email Dispatch Preview</span>
+              <span class="status-pill pass" id="dispatchStatusPill">Simulated Sent</span>
+            </h3>
+            <div class="email-preview-meta">
+              <div><strong>To:</strong> <span id="simEmailTo"></span></div>
+              <div><strong>Subject:</strong> <span>VRP Classroom Prototype – Login Credentials</span></div>
+              <div><strong>Registration Login ID:</strong> <span id="simRegId"
+                  style="font-family: var(--font-mono);"></span></div>
+            </div>
+            <p style="margin: 0; font-size: 0.84rem; color: var(--text-secondary);">
+              Hello <strong id="simApplicantName"></strong>,<br />
+              Your classroom registration record has been validated locally. Use the Demo Credentials shown on the right
+              to test the Login verification step.
+            </p>
+          </div>
+
+          <!-- Demo Credentials Card -->
+          <div class="cred-box" aria-labelledby="demoCredTitle">
+            <h3 id="demoCredTitle" style="margin: 0 0 10px; font-size: 0.98rem; color: var(--primary-dark);">
+              Demo Credentials
+            </h3>
+            <div class="cred-row">
+              <div>
+                <div class="cred-label">Registration Login ID</div>
+                <div class="cred-value" id="demoRegId"></div>
+              </div>
+            </div>
+            <div class="cred-row">
+              <div>
+                <div class="cred-label">Username</div>
+                <div class="cred-value" id="demoUsername"></div>
+              </div>
+              <button type="button" class="copy-btn" data-copy-target="demoUsername">Copy</button>
+            </div>
+            <div class="cred-row">
+              <div>
+                <div class="cred-label">Password</div>
+                <div class="cred-value" id="demoPassword"></div>
+              </div>
+              <button type="button" class="copy-btn" data-copy-target="demoPassword">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <div class="btn-group">
+            <button type="button" class="btn btn-danger-outline btn-sm" id="simulateDispatchFailBtn">
+              Simulate Dispatch Failure
+            </button>
+          </div>
+
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary" id="credResetBtn">Reset Demo</button>
+            <button type="button" class="btn btn-primary" id="proceedToLoginBtn">
+              Proceed to Login &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         STEP 3: LOGIN SECTION
+    ======================================================================== -->
+    <section class="workflow-section" id="sectionLogin" aria-labelledby="loginHeading">
+      <div class="section-header">
+        <div class="section-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <div>
+          <span class="section-step-tag">Step 3 of 5</span>
+          <h2 class="section-title" id="loginHeading">Applicant Login Verification</h2>
+          <p class="section-desc">Authenticate using the generated Demo Credentials. Maximum 3 incorrect attempts
+            allowed.</p>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <!-- Login Feedback Alert -->
+        <div class="alert" id="loginAlert" role="alert" aria-live="assertive">
+          <span class="alert-icon" id="loginAlertIcon" aria-hidden="true"></span>
+          <div class="alert-content" id="loginAlertText"></div>
+        </div>
+
+        <div class="login-layout">
+          <div>
+            <!-- Live Attempt Counter -->
+            <div class="attempts-meter" aria-live="polite">
+              <span>Login Attempts Used: <strong id="attemptsUsedText">0 / 3</strong></span>
+              <div class="attempt-dots" aria-hidden="true">
+                <span class="attempt-dot" id="dot1"></span>
+                <span class="attempt-dot" id="dot2"></span>
+                <span class="attempt-dot" id="dot3"></span>
+              </div>
+            </div>
+
+            <form id="loginForm" novalidate autocomplete="off">
+              <div class="form-group" style="margin-bottom: 16px;">
+                <div class="label-row">
+                  <label for="loginUsername">Username <span class="required-mark" aria-hidden="true">*</span></label>
+                </div>
+                <input type="text" id="loginUsername" name="loginUsername" placeholder="Enter generated username"
+                  aria-required="true" />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 18px;">
+                <div class="label-row">
+                  <label for="loginPassword">Password <span class="required-mark" aria-hidden="true">*</span></label>
+                </div>
+                <div class="password-wrapper">
+                  <input type="password" id="loginPassword" name="loginPassword" placeholder="Enter generated password"
+                    aria-required="true" />
+                  <button type="button" class="toggle-pwd-btn" id="togglePwdBtn" aria-label="Show or hide password">
+                    Show
+                  </button>
+                </div>
+              </div>
+
+              <div class="btn-group">
+                <button type="submit" class="btn btn-primary" id="loginSubmitBtn">
+                  Verify &amp; Login &rarr;
+                </button>
+                <button type="button" class="btn btn-secondary" id="loginResetBtn">
+                  Reset Demo
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Compact Demo Credentials Reference for Easy Classroom Testing -->
+          <div class="cred-box">
+            <h3 style="margin: 0 0 8px; font-size: 0.92rem; color: var(--primary-dark);">
+              Demo Credentials (Reference)
+            </h3>
+            <p style="margin: 0 0 10px; font-size: 0.8rem; color: var(--text-muted);">
+              Shown for classroom testing only. Enter matching values or test incorrect values to verify lock logic.
+            </p>
+            <div class="cred-row">
+              <div>
+                <div class="cred-label">Username</div>
+                <div class="cred-value" id="refLoginUsername"></div>
+              </div>
+            </div>
+            <div class="cred-row">
+              <div>
+                <div class="cred-label">Password</div>
+                <div class="cred-value" id="refLoginPassword"></div>
+              </div>
+            </div>
+            <div style="margin-top: 12px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="autofillDemoCredsBtn" style="width: 100%;">
+                Fill Demo Credentials
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         STEP 4: DOCUMENT VERIFICATION SECTION
+    ======================================================================== -->
+    <section class="workflow-section" id="sectionDocument" aria-labelledby="docHeading">
+      <div class="section-header">
+        <div class="section-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div>
+        <div>
+          <span class="section-step-tag">Step 4 of 5</span>
+          <h2 class="section-title" id="docHeading">Identity Document Verification</h2>
+          <p class="section-desc">Local browser-only File API validation (PDF, JPG, JPEG, PNG &bull; Max 2 MB).</p>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <!-- Login Successful Confirmation Banner -->
+        <div class="alert alert-success alert-compact visible" id="loginSuccessBanner" role="status">
+          <span class="alert-icon" aria-hidden="true">&#10004;</span>
+          <div class="alert-content">
+            <strong>Login Successful.</strong>
+            <span>Please upload your identity document to continue.</span>
+          </div>
+        </div>
+
+        <!-- Mandatory Dummy File Disclaimer -->
+        <div class="alert alert-warning alert-compact visible" role="note">
+          <span class="alert-icon" aria-hidden="true">&#9888;</span>
+          <div class="alert-content">
+            <strong>Upload dummy/test files only.</strong>
+            <span>Do not upload real identity documents. Files are checked in your browser and never leave it.</span>
+          </div>
+        </div>
+
+        <!-- File Upload Dropzone -->
+        <div class="form-group">
+          <div class="label-row">
+            <label for="documentFile">Select Identity Document <span class="required-mark"
+                aria-hidden="true">*</span></label>
+          </div>
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="documentFile" name="documentFile" aria-describedby="docAlert" />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <p class="dropzone-title">Click to choose a dummy file or drag and drop here</p>
+            <p class="dropzone-sub">Allowed formats: PDF, JPG, JPEG, PNG &bull; Maximum size: 2 MB</p>
+          </div>
+
+          <!-- Document Validation Feedback -->
+          <div class="alert" id="docAlert" role="alert" aria-live="assertive"
+            style="margin-top: 14px; margin-bottom: 0;">
+            <span class="alert-icon" id="docAlertIcon" aria-hidden="true"></span>
+            <div class="alert-content" id="docAlertText"></div>
+          </div>
+        </div>
+
+        <!-- Accepted File Metadata Display -->
+        <div class="file-meta-card" id="fileMetaCard" aria-live="polite">
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--success);">
+            Verified File Details (Local Browser Inspection)
+          </div>
+          <div class="file-meta-grid">
+            <div class="meta-item">
+              <div class="meta-label">File Name</div>
+              <div class="meta-value" id="metaFileName">—</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">File Type</div>
+              <div class="meta-value" id="metaFileType">—</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">File Size</div>
+              <div class="meta-value" id="metaFileSize">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="clearDocBtn">Clear Selected File</button>
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary" id="docResetBtn">Reset Demo</button>
+            <button type="button" class="btn btn-primary" id="finalVerifyBtn">
+              Submit &amp; Verify Application &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         STEP 5: FINAL VERIFICATION RESULT SECTION
+    ======================================================================== -->
+    <section class="workflow-section" id="sectionResult" aria-labelledby="resultHeading">
+      <div class="section-header">
+        <div class="section-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
+        <div>
+          <span class="section-step-tag">Step 5 of 5</span>
+          <h2 class="section-title" id="resultHeading">Final Verification Result</h2>
+          <p class="section-desc">Automated summary of all six VRP algorithmic eligibility and verification checks.</p>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <!-- Result Hero Banner (Approved or Declined) -->
+        <div class="result-hero" id="resultHero" role="status" aria-live="polite">
+          <div id="resultIcon" style="font-size: 2rem; line-height: 1;" aria-hidden="true"></div>
+          <h2 id="resultStatusTitle"></h2>
+          <p id="resultStatusSubtitle"></p>
+        </div>
+
+        <!-- Simulated Voter ID Card (Shown ONLY on Approval) -->
+        <div class="sim-id-card" id="simulatedVoterIdCard" style="display: none;">
+          <div class="sim-id-ribbon">SIMULATED VOTER ID – CLASSROOM USE ONLY</div>
+          <div class="sim-id-number-box">
+            <div>
+              <div class="sim-id-label">Simulated Voter ID Number</div>
+              <div class="sim-id-code" id="generatedVoterId">VID-2026-000000</div>
+            </div>
+          </div>
+          <dl class="sim-id-details">
+            <div>
+              <dt>Applicant Full Name</dt>
+              <dd id="idCardName">—</dd>
+            </div>
+            <div>
+              <dt>Registration Login ID</dt>
+              <dd id="idCardRegId" style="font-family: var(--font-mono);">—</dd>
+            </div>
+            <div>
+              <dt>Gender</dt>
+              <dd id="idCardGender">—</dd>
+            </div>
+            <div>
+              <dt>Date of Birth (Age)</dt>
+              <dd id="idCardDob">—</dd>
+            </div>
+            <div>
+              <dt>Email Address</dt>
+              <dd id="idCardEmail">—</dd>
+            </div>
+            <div>
+              <dt>Mobile Number</dt>
+              <dd id="idCardMobile" style="font-family: var(--font-mono);">—</dd>
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <dt>Residential Address</dt>
+              <dd id="idCardAddress">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Final Verification 6-Condition Audit Table -->
+        <div>
+          <h3 style="margin: 0 0 8px; font-size: 0.98rem; color: var(--text-main);">
+            Final Verification Checklist
+          </h3>
+          <div class="table-scroll">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Verification Condition</th>
+                  <th>Status</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="verificationAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="backToDocBtn" style="display: none;">
+            &larr; Return to Document Upload
+          </button>
+          <button type="button" class="btn btn-primary" id="resultResetBtn">
+            Reset Demo &amp; Start Over
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         COLLAPSIBLE TESTING PANEL: PROTOTYPE TEST CASES
+    ======================================================================== -->
+    <section class="testing-panel" aria-labelledby="testingPanelHeading">
+      <button type="button" class="testing-toggle" id="testingPanelToggle" aria-expanded="false"
+        aria-controls="testingPanelBody">
+        <div>
+          <div class="testing-toggle-title" id="testingPanelHeading">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path
+                d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z">
+              </path>
+            </svg>
+            <span>Prototype Test Cases</span>
+            <span class="count-badge">17 scenarios</span>
+          </div>
+          <div class="testing-toggle-sub">
+            Click any button to load dummy test data and execute the real JavaScript validation functions (no validation
+            logic is bypassed).
+          </div>
+        </div>
+        <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+
+      <div class="testing-body" id="testingPanelBody">
+        <div class="table-scroll">
+          <table class="test-table">
+            <thead>
+              <tr>
+                <th>TC#</th>
+                <th>Stage</th>
+                <th>Test Case Scenario</th>
+                <th>Expected Behavior / Message</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="testCasesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <div class="footer-brand">VRP – Voter Registration Login Process</div>
+      <div class="footer-note">Fictional college assignment prototype · HTML5, CSS3 &amp; Vanilla JavaScript</div>
+      <div class="footer-note">Runs entirely in your browser — no external APIs, no server uploads, no government affiliation.</div>
+    </footer>
+  </main>
+
+  <!-- =========================================================================
+       VANILLA JAVASCRIPT: STATE MANAGEMENT, VALIDATIONS & WORKFLOW LOGIC
+       (Heavily commented for college viva presentation)
+  ========================================================================== -->
+  <script>
+    "use strict";
+
+    /* =========================================================================
+       1. APPLICATION STATE & CONSTANTS
+       Stores all workflow flags in memory only (no database / no backend).
+    ========================================================================= */
+    const MAX_LOGIN_ATTEMPTS = 3;
+    const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB = 2,097,152 bytes
+    const ALLOWED_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"];
+    const ALLOWED_MIME_TYPES = ["application/pdf", "image/jpeg", "image/jpg", "image/png"];
+
+    // Track current workflow progress and validation outcomes
+    const appState = {
+      currentStep: 1,
+      registrationValid: false,
+      registrationEnded: false,
+      applicant: null,
+      registrationLoginId: "",
+      generatedUsername: "",
+      generatedPassword: "",
+      dispatchSuccess: false,
+      loginAttempts: 0,
+      loginSuccessful: false,
+      accountLocked: false,
+      documentSelected: false,
+      documentFormatValid: false,
+      documentSizeValid: false,
+      documentAccepted: false,
+      documentErrorReason: "",
+      documentMeta: null,
+      simulatedVoterId: ""
+    };
+
+    /* =========================================================================
+       2. DOM ELEMENT REFERENCES
+    ========================================================================= */
+    const sections = {
+      1: document.getElementById("sectionRegistration"),
+      2: document.getElementById("sectionCredentials"),
+      3: document.getElementById("sectionLogin"),
+      4: document.getElementById("sectionDocument"),
+      5: document.getElementById("sectionResult")
+    };
+
+    // Registration form elements
+    const registrationForm = document.getElementById("registrationForm");
+    const firstNameInput = document.getElementById("firstName");
+    const lastNameInput = document.getElementById("lastName");
+    const genderSelect = document.getElementById("gender");
+    const dobInput = document.getElementById("dob");
+    const emailInput = document.getElementById("email");
+    const mobileInput = document.getElementById("mobile");
+    const addressInput = document.getElementById("address");
+
+    const firstNameMsg = document.getElementById("firstNameMsg");
+    const lastNameMsg = document.getElementById("lastNameMsg");
+    const genderMsg = document.getElementById("genderMsg");
+    const dobMsg = document.getElementById("dobMsg");
+    const ageBadge = document.getElementById("ageBadge");
+    const emailMsg = document.getElementById("emailMsg");
+    const mobileMsg = document.getElementById("mobileMsg");
+    const mobileCounter = document.getElementById("mobileCounter");
+    const addressMsg = document.getElementById("addressMsg");
+    const regFormAlert = document.getElementById("regFormAlert");
+    const regFormAlertText = document.getElementById("regFormAlertText");
+
+    // Credentials elements
+    const regLoginIdInline = document.getElementById("regLoginIdInline");
+    const dispatchSuccessAlert = document.getElementById("dispatchSuccessAlert");
+    const dispatchEmailNote = document.getElementById("dispatchEmailNote");
+    const dispatchFailureAlert = document.getElementById("dispatchFailureAlert");
+    const dispatchStatusPill = document.getElementById("dispatchStatusPill");
+    const credentialsDisplayArea = document.getElementById("credentialsDisplayArea");
+    const simEmailTo = document.getElementById("simEmailTo");
+    const simRegId = document.getElementById("simRegId");
+    const simApplicantName = document.getElementById("simApplicantName");
+    const demoRegId = document.getElementById("demoRegId");
+    const demoUsername = document.getElementById("demoUsername");
+    const demoPassword = document.getElementById("demoPassword");
+    const simulateDispatchFailBtn = document.getElementById("simulateDispatchFailBtn");
+    const proceedToLoginBtn = document.getElementById("proceedToLoginBtn");
+
+    // Login elements
+    const loginForm = document.getElementById("loginForm");
+    const loginUsernameInput = document.getElementById("loginUsername");
+    const loginPasswordInput = document.getElementById("loginPassword");
+    const togglePwdBtn = document.getElementById("togglePwdBtn");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+    const loginAlert = document.getElementById("loginAlert");
+    const loginAlertIcon = document.getElementById("loginAlertIcon");
+    const loginAlertText = document.getElementById("loginAlertText");
+    const attemptsUsedText = document.getElementById("attemptsUsedText");
+    const refLoginUsername = document.getElementById("refLoginUsername");
+    const refLoginPassword = document.getElementById("refLoginPassword");
+    const autofillDemoCredsBtn = document.getElementById("autofillDemoCredsBtn");
+
+    // Document verification elements
+    const dropzone = document.getElementById("dropzone");
+    const dropzoneTitle = dropzone.querySelector(".dropzone-title");
+    const DROPZONE_DEFAULT_TITLE = dropzoneTitle.textContent;
+    const documentFileInput = document.getElementById("documentFile");
+    const docAlert = document.getElementById("docAlert");
+    const docAlertIcon = document.getElementById("docAlertIcon");
+    const docAlertText = document.getElementById("docAlertText");
+    const fileMetaCard = document.getElementById("fileMetaCard");
+    const metaFileName = document.getElementById("metaFileName");
+    const metaFileType = document.getElementById("metaFileType");
+    const metaFileSize = document.getElementById("metaFileSize");
+    const finalVerifyBtn = document.getElementById("finalVerifyBtn");
+
+    // Final result elements
+    const resultHero = document.getElementById("resultHero");
+    const resultIcon = document.getElementById("resultIcon");
+    const resultStatusTitle = document.getElementById("resultStatusTitle");
+    const resultStatusSubtitle = document.getElementById("resultStatusSubtitle");
+    const simulatedVoterIdCard = document.getElementById("simulatedVoterIdCard");
+    const generatedVoterIdEl = document.getElementById("generatedVoterId");
+    const verificationAuditBody = document.getElementById("verificationAuditBody");
+    const backToDocBtn = document.getElementById("backToDocBtn");
+
+    // Testing panel elements
+    const testingPanelToggle = document.getElementById("testingPanelToggle");
+    const testingPanelBody = document.getElementById("testingPanelBody");
+    const testCasesTableBody = document.getElementById("testCasesTableBody");
+    const testCaseBanner = document.getElementById("testCaseBanner");
+    const testCaseBannerText = document.getElementById("testCaseBannerText");
+
+    /* =========================================================================
+       3. UI HELPER FUNCTIONS
+       Consistent inline error/success styling & stepper updates.
+    ========================================================================= */
+
+    /**
+     * Sets inline validation visual state and accessible message for a field.
+     */
+    function setFieldFeedback(inputEl, msgEl, state, message) {
+      inputEl.classList.remove("is-valid", "is-invalid");
+      msgEl.classList.remove("error", "success");
+
+      if (state === "error") {
+        inputEl.classList.add("is-invalid");
+        inputEl.setAttribute("aria-invalid", "true");
+        msgEl.classList.add("error");
+        msgEl.textContent = message;
+      } else if (state === "success") {
+        inputEl.classList.add("is-valid");
+        inputEl.setAttribute("aria-invalid", "false");
+        msgEl.classList.add("success");
+        msgEl.textContent = message;
+      } else {
+        inputEl.removeAttribute("aria-invalid");
+        msgEl.textContent = message || "";
+      }
+    }
+
+    /**
+     * Updates the top 5-step progress indicator and activates only the current section.
+     * @param {number} stepNumber - 1..5
+     * @param {boolean} hasStepError - Highlights current step in red when locked/declined
+     */
+    function goToStep(stepNumber, hasStepError = false) {
+      appState.currentStep = stepNumber;
+
+      // Keep the header's "Current step" label in sync with the stepper
+      const stepNames = ["Registration", "Credentials", "Login", "Document Verification", "Result"];
+      document.getElementById("headerStepMeta").textContent = `${stepNumber} of 5 · ${stepNames[stepNumber - 1]}`;
+
+      // Show only the active workflow section
+      Object.keys(sections).forEach((key) => {
+        const num = Number(key);
+        sections[num].classList.toggle("active", num === stepNumber);
+      });
+
+      // Update progress stepper items
+      const stepItems = document.querySelectorAll("#progressStepper .step-item");
+      stepItems.forEach((item) => {
+        const s = Number(item.dataset.step);
+        const circle = document.getElementById(`stepCircle${s}`);
+        item.classList.remove("active", "completed", "error");
+        item.removeAttribute("aria-current");
+
+        if (s < stepNumber) {
+          item.classList.add("completed");
+          circle.innerHTML = "&#10003;";
+        } else if (s === stepNumber) {
+          item.classList.add(hasStepError ? "error" : "active");
+          item.setAttribute("aria-current", "step");
+          circle.innerHTML = hasStepError ? "&#10005;" : String(s);
+        } else {
+          circle.textContent = String(s);
+        }
+      });
+    }
+
+    /**
+     * Escapes HTML special characters to safely display user/file strings.
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /**
+     * Formats byte size into human-readable KB / MB string.
+     */
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    /**
+     * Generates a random N-digit numeric string (e.g., "482915").
+     */
+    function randomDigits(length) {
+      let result = "";
+      for (let i = 0; i < length; i++) {
+        result += Math.floor(Math.random() * 10);
+      }
+      return result;
+    }
+
+    /**
+     * Shows a subtle notification banner when a test case runs from the Testing Panel.
+     */
+    function showTestBanner(title, detail) {
+      testCaseBannerText.innerHTML = `<strong>Test Case Loaded:</strong> ${title} &mdash; ${detail}`;
+      testCaseBanner.classList.add("visible");
+    }
+
+    /* =========================================================================
+       4. REGISTRATION VALIDATION FUNCTIONS
+       Each field has its own modular validation function for viva clarity.
+    ========================================================================= */
+
+    /**
+     * Validates First Name:
+     * - Mandatory (cannot be empty after trimming)
+     * - Must not contain any numeric digit (0-9)
+     */
+    function validateFirstName() {
+      const value = firstNameInput.value.trim();
+
+      if (value.length === 0) {
+        setFieldFeedback(firstNameInput, firstNameMsg, "error", "First Name cannot be empty.");
+        return false;
+      }
+
+      if (/\d/.test(value)) {
+        setFieldFeedback(firstNameInput, firstNameMsg, "error", "Invalid First Name. Name must not contain numbers.");
+        return false;
+      }
+
+      setFieldFeedback(firstNameInput, firstNameMsg, "success", "");
+      return true;
+    }
+
+    /**
+     * Validates Last Name:
+     * - Mandatory (cannot be empty after trimming)
+     * - Must not contain any numeric digit (0-9)
+     */
+    function validateLastName() {
+      const value = lastNameInput.value.trim();
+
+      if (value.length === 0) {
+        setFieldFeedback(lastNameInput, lastNameMsg, "error", "Last Name cannot be empty.");
+        return false;
+      }
+
+      if (/\d/.test(value)) {
+        setFieldFeedback(lastNameInput, lastNameMsg, "error", "Invalid Last Name. Name must not contain numbers.");
+        return false;
+      }
+
+      setFieldFeedback(lastNameInput, lastNameMsg, "success", "");
+      return true;
+    }
+
+    /**
+     * Validates Gender dropdown selection.
+     */
+    function validateGender() {
+      const value = genderSelect.value.trim();
+
+      if (!value) {
+        setFieldFeedback(genderSelect, genderMsg, "error", "Please select Gender.");
+        return false;
+      }
+
+      setFieldFeedback(genderSelect, genderMsg, "success", "");
+      return true;
+    }
+
+    /**
+     * Accurately calculates age in completed years from a YYYY-MM-DD Date of Birth string.
+     * Parses date components manually in local time to prevent UTC timezone off-by-one bugs.
+     * Returns { valid: boolean, age: number|null, isFuture: boolean }.
+     */
+    function calculateAge(dobString) {
+      if (!dobString || typeof dobString !== "string") {
+        return { valid: false, age: null, isFuture: false };
+      }
+
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dobString.trim());
+      if (!match) {
+        return { valid: false, age: null, isFuture: false };
+      }
+
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10) - 1; // JS months are 0-indexed (0 = Jan)
+      const day = parseInt(match[3], 10);
+
+      // Construct local calendar date and ensure no overflow (e.g., Feb 30 -> Mar 2)
+      const birthDate = new Date(year, month, day);
+      if (
+        birthDate.getFullYear() !== year ||
+        birthDate.getMonth() !== month ||
+        birthDate.getDate() !== day
+      ) {
+        return { valid: false, age: null, isFuture: false };
+      }
+
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      // Reject future dates or implausible years before 1900
+      if (birthDate > today || year < 1900) {
+        return { valid: false, age: null, isFuture: birthDate > today };
+      }
+
+      // Compute exact completed years accounting for month and day of birthday
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+
+      return { valid: true, age, isFuture: false };
+    }
+
+    /**
+     * Validates Date of Birth using calculateAge():
+     * - Mandatory & valid non-future date
+     * - Applicant must be 18 or older; immediately declines if below 18
+     */
+    function validateDOB() {
+      const dobVal = dobInput.value;
+      const result = calculateAge(dobVal);
+
+      ageBadge.className = "age-badge";
+      ageBadge.textContent = "";
+
+      if (!result.valid) {
+        setFieldFeedback(dobInput, dobMsg, "error", "Please enter a valid Date of Birth.");
+        return { valid: false, age: null, underage: false };
+      }
+
+      if (result.age < 18) {
+        ageBadge.textContent = `Age: ${result.age} yrs (Under 18)`;
+        ageBadge.classList.add("visible", "ineligible");
+        setFieldFeedback(
+          dobInput,
+          dobMsg,
+          "error",
+          "Registration Declined – Applicant is below 18 years of age."
+        );
+        return { valid: false, age: result.age, underage: true };
+      }
+
+      ageBadge.textContent = `Age: ${result.age} yrs (Eligible)`;
+      ageBadge.classList.add("visible", "eligible");
+      setFieldFeedback(dobInput, dobMsg, "success", `Eligible age verified (${result.age} years).`);
+      return { valid: true, age: result.age, underage: false };
+    }
+
+    /**
+     * Validates Email Address structure (e.g., name@example.com).
+     */
+    function validateEmail() {
+      const value = emailInput.value.trim();
+
+      if (value.length === 0) {
+        setFieldFeedback(emailInput, emailMsg, "error", "Invalid Email Address. Please enter a valid email.");
+        return false;
+      }
+
+      // Standard email structure validation (local@domain.tld)
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+      if (!emailRegex.test(value)) {
+        setFieldFeedback(emailInput, emailMsg, "error", "Invalid Email Address. Please enter a valid email.");
+        return false;
+      }
+
+      setFieldFeedback(emailInput, emailMsg, "success", "");
+      return true;
+    }
+
+    /**
+     * Updates the live mobile digit counter badge (e.g., 7/10 or 10/10).
+     */
+    function updateMobileCounter(length, isErrorState = false) {
+      mobileCounter.textContent = `${length}/10`;
+      mobileCounter.classList.remove("valid", "invalid");
+
+      if (isErrorState) {
+        mobileCounter.classList.add("invalid");
+      } else if (length === 10) {
+        mobileCounter.classList.add("valid");
+      }
+    }
+
+    /**
+     * Real-time sanitizer & validator for Mobile Number input.
+     * - Strips letters, spaces, and special characters immediately
+     * - Enforces maximum 10 digits (11th digit is rejected)
+     * - Displays live counter and immediate feedback
+     */
+    function handleMobileLiveInput(rawInputOverride = null) {
+      const rawValue = rawInputOverride !== null ? rawInputOverride : mobileInput.value;
+      const hadNonDigits = /[^0-9]/.test(rawValue);
+
+      // Remove all non-digit characters and cap strictly at 10 digits
+      const sanitized = rawValue.replace(/\D/g, "").slice(0, 10);
+      mobileInput.value = sanitized;
+
+      if (hadNonDigits) {
+        updateMobileCounter(sanitized.length, true);
+        setFieldFeedback(mobileInput, mobileMsg, "error", "Invalid Mobile Number. Enter digits only.");
+        return false;
+      }
+
+      updateMobileCounter(sanitized.length, false);
+
+      if (sanitized.length === 10) {
+        setFieldFeedback(mobileInput, mobileMsg, "success", "Valid mobile number.");
+        return true;
+      }
+
+      // Still typing fewer than 10 digits: clear any stale error until blur/submit
+      setFieldFeedback(mobileInput, mobileMsg, "neutral", "");
+      return false;
+    }
+
+    /**
+     * Full validation for Mobile Number on submission or blur.
+     * Checks digits-only rule and exact 10-digit length.
+     */
+    function validateMobile() {
+      const rawValue = mobileInput.value;
+
+      if (/[^0-9]/.test(rawValue)) {
+        const cleaned = rawValue.replace(/\D/g, "").slice(0, 10);
+        mobileInput.value = cleaned;
+        updateMobileCounter(cleaned.length, true);
+        setFieldFeedback(mobileInput, mobileMsg, "error", "Invalid Mobile Number. Enter digits only.");
+        return false;
+      }
+
+      // Enforce hard cap of 10 digits in JS in addition to maxlength="10"
+      const digits = rawValue.slice(0, 10);
+      mobileInput.value = digits;
+
+      if (digits.length < 10) {
+        updateMobileCounter(digits.length, true);
+        setFieldFeedback(mobileInput, mobileMsg, "error", "Invalid Mobile Number. Enter exactly 10 digits.");
+        return false;
+      }
+
+      updateMobileCounter(10, false);
+      setFieldFeedback(mobileInput, mobileMsg, "success", "Valid mobile number.");
+      return true;
+    }
+
+    /**
+     * Validates Residential Address:
+     * - Trims leading/trailing whitespace
+     * - Rejects empty or whitespace-only entries
+     */
+    function validateAddress() {
+      const trimmed = addressInput.value.trim();
+
+      if (trimmed.length === 0) {
+        setFieldFeedback(addressInput, addressMsg, "error", "Residential Address cannot be empty.");
+        return false;
+      }
+
+      setFieldFeedback(addressInput, addressMsg, "success", "");
+      return true;
+    }
+
+    /* =========================================================================
+       5. CREDENTIAL GENERATION & SIMULATED DISPATCH
+    ========================================================================= */
+
+    /**
+     * Generates fictional Registration Login ID, Username, and Password locally,
+     * then populates the Simulated Credential Dispatch UI.
+     */
+    function generateCredentials() {
+      const year = new Date().getFullYear(); // e.g., 2026
+      const regId = `VRP-${year}-${randomDigits(6)}`;
+
+      // Create clean fictional username from first + last name + 3 random digits
+      const cleanFirst = appState.applicant.firstName.toLowerCase().replace(/[^a-z]/g, "").slice(0, 8) || "voter";
+      const cleanLast = appState.applicant.lastName.toLowerCase().replace(/[^a-z]/g, "").slice(0, 6) || "demo";
+      const username = `${cleanFirst}.${cleanLast}${randomDigits(3)}`;
+
+      // Generate a readable random demo password (10 characters)
+      const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+      const lower = "abcdefghjkmnpqrstuvwxyz";
+      const nums = "23456789";
+      const syms = "@#$%";
+      const pick = (str) => str[Math.floor(Math.random() * str.length)];
+      const password =
+        "Vrp" +
+        pick(syms) +
+        pick(upper) +
+        pick(nums) +
+        pick(lower) +
+        pick(nums) +
+        pick(upper) +
+        pick(nums);
+
+      appState.registrationLoginId = regId;
+      appState.generatedUsername = username;
+      appState.generatedPassword = password;
+      appState.dispatchSuccess = true;
+
+      // Update Step 2 UI elements
+      regLoginIdInline.textContent = regId;
+      simEmailTo.textContent = appState.applicant.email;
+      simRegId.textContent = regId;
+      simApplicantName.textContent = `${appState.applicant.firstName} ${appState.applicant.lastName}`;
+      dispatchEmailNote.textContent = `Simulated dispatch target: ${appState.applicant.email} (No real email sent).`;
+
+      demoRegId.textContent = regId;
+      demoUsername.textContent = username;
+      demoPassword.textContent = password;
+
+      // Also sync reference box on Login step
+      refLoginUsername.textContent = username;
+      refLoginPassword.textContent = password;
+
+      // Ensure dispatch success visual state is active
+      renderDispatchState(true);
+    }
+
+    /**
+     * Toggles Step 2 between successful simulated dispatch and simulated dispatch failure.
+     */
+    function renderDispatchState(isSuccess) {
+      appState.dispatchSuccess = isSuccess;
+
+      if (isSuccess) {
+        dispatchSuccessAlert.classList.add("visible");
+        dispatchFailureAlert.classList.remove("visible");
+        credentialsDisplayArea.style.opacity = "1";
+        dispatchStatusPill.className = "status-pill pass";
+        dispatchStatusPill.textContent = "Simulated Sent";
+        proceedToLoginBtn.disabled = false;
+        simulateDispatchFailBtn.style.display = "inline-flex";
+        goToStep(2, false);
+      } else {
+        dispatchSuccessAlert.classList.remove("visible");
+        dispatchFailureAlert.classList.add("visible");
+        credentialsDisplayArea.style.opacity = "0.45";
+        dispatchStatusPill.className = "status-pill fail";
+        dispatchStatusPill.textContent = "Dispatch Failed";
+        // Flowchart: Dispatch successful? NO -> Display Error -> END
+        // The process stops here; only Reset Demo can start a new application.
+        proceedToLoginBtn.disabled = true;
+        simulateDispatchFailBtn.style.display = "none";
+        goToStep(2, true);
+      }
+    }
+
+    /* =========================================================================
+       6. LOGIN VERIFICATION & ACCOUNT LOCK LOGIC
+    ========================================================================= */
+
+    /**
+     * Updates the visual login attempts indicator (0/3 .. 3/3).
+     */
+    function updateAttemptsUI() {
+      attemptsUsedText.textContent = `${appState.loginAttempts} / ${MAX_LOGIN_ATTEMPTS}`;
+      for (let i = 1; i <= MAX_LOGIN_ATTEMPTS; i++) {
+        const dot = document.getElementById(`dot${i}`);
+        dot.classList.toggle("used", i <= appState.loginAttempts);
+      }
+    }
+
+    /**
+     * Compares user-entered Username & Password with the generated credentials.
+     * Tracks LoginAttempts up to 3, then locks the account and disables controls.
+     */
+    function validateLogin() {
+      // Never allow login attempts if account is already locked
+      if (appState.accountLocked) {
+        return false;
+      }
+
+      const enteredUser = loginUsernameInput.value.trim();
+      const enteredPass = loginPasswordInput.value;
+
+      if (
+        enteredUser === appState.generatedUsername &&
+        enteredPass === appState.generatedPassword
+      ) {
+        // Correct Login
+        appState.loginSuccessful = true;
+        loginAlert.className = "alert alert-success visible";
+        loginAlertIcon.innerHTML = "&#10004;";
+        loginAlertText.innerHTML = "<strong>Login Successful.</strong><span>Proceeding to Identity Document Verification.</span>";
+
+        // Advance to Step 4 (Document Verification) where "Login Successful." banner is also shown
+        goToStep(4, false);
+        return true;
+      }
+
+      // Incorrect Login: increment counter
+      appState.loginAttempts = appState.loginAttempts + 1;
+      updateAttemptsUI();
+
+      const remaining = MAX_LOGIN_ATTEMPTS - appState.loginAttempts;
+
+      if (appState.loginAttempts >= MAX_LOGIN_ATTEMPTS) {
+        // Lock account after 3 failed attempts
+        appState.accountLocked = true;
+        appState.loginSuccessful = false;
+
+        loginAlert.className = "alert alert-error visible";
+        loginAlertIcon.innerHTML = "&#128274;";
+        loginAlertText.innerHTML =
+          "<strong>Account Locked – Maximum login attempts exceeded.</strong>" +
+          "<span>Incorrect Username or Password. You have 0 login attempt(s) remaining. Document upload is disabled. Click Reset Demo to restart.</span>";
+
+        // Disable all login inputs and buttons
+        loginUsernameInput.disabled = true;
+        loginPasswordInput.disabled = true;
+        loginSubmitBtn.disabled = true;
+        togglePwdBtn.disabled = true;
+        autofillDemoCredsBtn.disabled = true;
+
+        goToStep(3, true);
+        return false;
+      }
+
+      // Still has remaining attempts
+      loginAlert.className = "alert alert-error visible";
+      loginAlertIcon.innerHTML = "&#10006;";
+      loginAlertText.innerHTML =
+        "<strong>Incorrect Username or Password.</strong>" +
+        `<span>You have ${remaining} login attempt(s) remaining.</span>`;
+
+      loginPasswordInput.focus();
+      return false;
+    }
+
+    /* =========================================================================
+       7. DOCUMENT VERIFICATION USING BROWSER FILE API
+    ========================================================================= */
+
+    /**
+     * Validates the selected file locally using the HTML5 File API:
+     * 1. Checks that a file is selected
+     * 2. Checks file extension & MIME type (PDF, JPG, JPEG, PNG only)
+     * 3. Checks file size (<= 2 MB)
+     */
+    function validateDocument() {
+      const files = documentFileInput.files;
+
+      // Reset document validation flags
+      appState.documentSelected = false;
+      appState.documentFormatValid = false;
+      appState.documentSizeValid = false;
+      appState.documentAccepted = false;
+      appState.documentErrorReason = "";
+      appState.documentMeta = null;
+
+      dropzone.classList.remove("is-valid", "is-invalid");
+      fileMetaCard.classList.remove("visible");
+      dropzoneTitle.textContent = DROPZONE_DEFAULT_TITLE;
+
+      // Condition 1: Document required
+      if (!files || files.length === 0) {
+        appState.documentErrorReason = "Please upload an identity document.";
+        dropzone.classList.add("is-invalid");
+        docAlert.className = "alert alert-error visible";
+        docAlertIcon.innerHTML = "&#9888;";
+        docAlertText.innerHTML = "<strong>Please upload an identity document.</strong>";
+        return false;
+      }
+
+      const file = files[0];
+      appState.documentSelected = true;
+
+      // Extract lowercase file extension safely
+      const nameParts = file.name.split(".");
+      const extension = nameParts.length > 1 ? nameParts.pop().toLowerCase() : "";
+
+      // Validate format via extension AND MIME type (when provided by browser)
+      const extAllowed = ALLOWED_EXTENSIONS.includes(extension);
+      const mimeAllowed = !file.type || ALLOWED_MIME_TYPES.includes(file.type.toLowerCase());
+      appState.documentFormatValid = extAllowed && mimeAllowed;
+
+      // Validate size (<= 2 MB)
+      appState.documentSizeValid = file.size <= MAX_FILE_SIZE_BYTES;
+
+      // Condition 2: Unsupported Format
+      if (!appState.documentFormatValid) {
+        appState.documentErrorReason = "Unsupported Document Format. Upload PDF, JPG or PNG.";
+        dropzone.classList.add("is-invalid");
+        docAlert.className = "alert alert-error visible";
+        docAlertIcon.innerHTML = "&#10006;";
+        docAlertText.innerHTML =
+          "<strong>Unsupported Document Format. Upload PDF, JPG or PNG.</strong>" +
+          `<span>Rejected file: ${escapeHtml(file.name)} (${escapeHtml(file.type || "." + (extension || "unknown"))})</span>`;
+        return false;
+      }
+
+      // Condition 3: File Size Exceeds 2 MB
+      if (!appState.documentSizeValid) {
+        appState.documentErrorReason = "File size exceeds the maximum limit of 2 MB.";
+        dropzone.classList.add("is-invalid");
+        docAlert.className = "alert alert-error visible";
+        docAlertIcon.innerHTML = "&#10006;";
+        docAlertText.innerHTML =
+          "<strong>File size exceeds the maximum limit of 2 MB.</strong>" +
+          `<span>Rejected file: ${escapeHtml(file.name)} (${escapeHtml(formatFileSize(file.size))})</span>`;
+        return false;
+      }
+
+      // Both Format & Size are Valid -> Document Accepted
+      appState.documentAccepted = true;
+      appState.documentMeta = {
+        name: file.name,
+        type: file.type || `image/${extension}`,
+        extension: extension.toUpperCase(),
+        sizeBytes: file.size,
+        sizeFormatted: formatFileSize(file.size)
+      };
+
+      dropzone.classList.add("is-valid");
+      docAlert.className = "alert alert-success visible";
+      docAlertIcon.innerHTML = "&#10004;";
+      docAlertText.innerHTML =
+        "<strong>Document Accepted.</strong>" +
+        "<span>Local File API checks passed. You can now submit for final verification.</span>";
+
+      // Display inspected file details
+      metaFileName.textContent = appState.documentMeta.name;
+      metaFileType.textContent = `${appState.documentMeta.extension} (${appState.documentMeta.type})`;
+      metaFileSize.textContent = `${appState.documentMeta.sizeFormatted} (${appState.documentMeta.sizeBytes.toLocaleString()} bytes)`;
+      fileMetaCard.classList.add("visible");
+      dropzoneTitle.textContent = `${appState.documentMeta.name} — click to choose a different file`;
+
+      return true;
+    }
+
+    /* =========================================================================
+       8. FINAL VERIFICATION DECISION ENGINE
+       Verifies all 6 mandatory criteria before approving or declining.
+    ========================================================================= */
+
+    /**
+     * Evaluates all six application conditions and renders Step 5 (Result).
+     * - If all pass -> "Application Approved." + Simulated Voter ID (VID-YYYY-XXXXXX)
+     * - If any fail -> "Application Declined." + exact reason(s)
+     */
+    function makeFinalDecision() {
+      // Flowchart: the final check is reached only after "Document Accepted".
+      // Missing / wrong format / oversized file -> show that error and loop back to upload.
+      if (appState.currentStep === 4 && !appState.documentAccepted) {
+        validateDocument();
+        return false;
+      }
+
+      // Build explicit 6-condition verification checklist
+      const applicantAge = appState.applicant ? appState.applicant.age : null;
+      const checks = [
+        {
+          label: "Registration information is valid",
+          passed: appState.registrationValid === true && appState.applicant !== null,
+          detail: appState.registrationValid ? "All 7 registration fields passed validation." : "Registration data is incomplete or invalid."
+        },
+        {
+          label: "Applicant is at least 18 years old",
+          passed: applicantAge !== null && applicantAge >= 18,
+          detail: applicantAge !== null
+            ? (applicantAge >= 18 ? `Verified age: ${applicantAge} years.` : "Registration Declined – Applicant is below 18 years of age.")
+            : "Age could not be verified."
+        },
+        {
+          label: "Login was successful",
+          passed: appState.loginSuccessful === true && !appState.accountLocked,
+          detail: appState.accountLocked
+            ? "Account Locked – Maximum login attempts exceeded."
+            : (appState.loginSuccessful ? "Authenticated with generated demo credentials." : "Login has not been completed.")
+        },
+        {
+          label: "Identity document was selected",
+          passed: appState.documentSelected === true,
+          detail: appState.documentSelected ? "File selected via browser File API." : "Please upload an identity document."
+        },
+        {
+          label: "Document format is valid (PDF, JPG, JPEG, PNG)",
+          passed: appState.documentFormatValid === true,
+          detail: appState.documentFormatValid
+            ? `Accepted format: ${appState.documentMeta ? appState.documentMeta.extension : "Valid"}`
+            : "Unsupported Document Format. Upload PDF, JPG or PNG."
+        },
+        {
+          label: "Document size is 2 MB or less",
+          passed: appState.documentSizeValid === true,
+          detail: appState.documentSizeValid
+            ? `Accepted size: ${appState.documentMeta ? appState.documentMeta.sizeFormatted : "<= 2 MB"}`
+            : "File size exceeds the maximum limit of 2 MB."
+        }
+      ];
+
+      // Render audit checklist rows
+      verificationAuditBody.innerHTML = "";
+      checks.forEach((chk, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td><strong>${escapeHtml(chk.label)}</strong></td>
+          <td><span class="status-pill ${chk.passed ? "pass" : "fail"}">${chk.passed ? "&#10003; Pass" : "&#10005; Fail"}</span></td>
+          <td>${escapeHtml(chk.detail)}</td>
+        `;
+        verificationAuditBody.appendChild(tr);
+      });
+
+      const failedChecks = checks.filter((c) => !c.passed);
+
+      if (failedChecks.length === 0) {
+        // ALL CONDITIONS SATISFIED -> APPLICATION APPROVED
+        const year = new Date().getFullYear();
+        appState.simulatedVoterId = `VID-${year}-${randomDigits(6)}`;
+
+        resultHero.className = "result-hero approved";
+        resultIcon.innerHTML = "&#10004;";
+        resultStatusTitle.textContent = "Application Approved.";
+        resultStatusSubtitle.textContent = "All registration, eligibility, authentication, and document checks have passed.";
+
+        // Populate Simulated Voter ID Card
+        generatedVoterIdEl.textContent = appState.simulatedVoterId;
+        document.getElementById("idCardName").textContent = `${appState.applicant.firstName} ${appState.applicant.lastName}`;
+        document.getElementById("idCardRegId").textContent = appState.registrationLoginId;
+        document.getElementById("idCardGender").textContent = appState.applicant.gender;
+        document.getElementById("idCardDob").textContent = `${appState.applicant.dob} (${appState.applicant.age} yrs)`;
+        document.getElementById("idCardEmail").textContent = appState.applicant.email;
+        document.getElementById("idCardMobile").textContent = appState.applicant.mobile;
+        document.getElementById("idCardAddress").textContent = appState.applicant.address;
+
+        simulatedVoterIdCard.style.display = "block";
+        backToDocBtn.style.display = "none";
+
+        goToStep(5, false);
+        return true;
+      }
+
+      // ONE OR MORE CONDITIONS FAILED -> APPLICATION DECLINED
+      const primaryReason = appState.documentErrorReason || failedChecks[0].detail;
+
+      resultHero.className = "result-hero declined";
+      resultIcon.innerHTML = "&#10006;";
+      resultStatusTitle.textContent = "Application Declined.";
+      resultStatusSubtitle.textContent = `Reason: ${primaryReason}`;
+
+      simulatedVoterIdCard.style.display = "none";
+      // Allow going back to re-upload a valid document if login succeeded and account is not locked
+      backToDocBtn.style.display = (appState.loginSuccessful && !appState.accountLocked) ? "inline-flex" : "none";
+
+      goToStep(5, true);
+      return false;
+    }
+
+    /* =========================================================================
+       9. RESET DEMO FUNCTION
+       Restores the entire prototype cleanly back to Step 1.
+    ========================================================================= */
+    function resetDemo(clearBanner = true) {
+      // Reset state object
+      appState.currentStep = 1;
+      appState.registrationValid = false;
+      appState.applicant = null;
+      appState.registrationLoginId = "";
+      appState.generatedUsername = "";
+      appState.generatedPassword = "";
+      appState.dispatchSuccess = false;
+      appState.loginAttempts = 0;
+      appState.loginSuccessful = false;
+      appState.accountLocked = false;
+      appState.documentSelected = false;
+      appState.documentFormatValid = false;
+      appState.documentSizeValid = false;
+      appState.documentAccepted = false;
+      appState.documentErrorReason = "";
+      appState.documentMeta = null;
+      appState.simulatedVoterId = "";
+
+      // Reset Registration Form (and unlock it if a previous run ended as under-18)
+      appState.registrationEnded = false;
+      registrationForm
+        .querySelectorAll("input, select, textarea, button")
+        .forEach((el) => { el.disabled = false; });
+      registrationForm.reset();
+      [
+        [firstNameInput, firstNameMsg],
+        [lastNameInput, lastNameMsg],
+        [genderSelect, genderMsg],
+        [dobInput, dobMsg],
+        [emailInput, emailMsg],
+        [mobileInput, mobileMsg],
+        [addressInput, addressMsg]
+      ].forEach(([inp, msg]) => setFieldFeedback(inp, msg, "neutral", ""));
+
+      ageBadge.className = "age-badge";
+      ageBadge.textContent = "";
+      updateMobileCounter(0, false);
+      regFormAlert.classList.remove("visible");
+      regFormAlertText.textContent = "";
+
+      // Reset Login Form
+      loginForm.reset();
+      loginUsernameInput.disabled = false;
+      loginPasswordInput.disabled = false;
+      loginPasswordInput.type = "password";
+      togglePwdBtn.textContent = "Show";
+      togglePwdBtn.disabled = false;
+      loginSubmitBtn.disabled = false;
+      autofillDemoCredsBtn.disabled = false;
+      loginAlert.className = "alert";
+      loginAlertText.innerHTML = "";
+      updateAttemptsUI();
+
+      // Reset Document Section
+      documentFileInput.value = "";
+      dropzone.classList.remove("is-valid", "is-invalid", "dragover");
+      docAlert.className = "alert";
+      docAlertText.innerHTML = "";
+      fileMetaCard.classList.remove("visible");
+      dropzoneTitle.textContent = DROPZONE_DEFAULT_TITLE;
+
+      // Reset Result Section
+      simulatedVoterIdCard.style.display = "none";
+      verificationAuditBody.innerHTML = "";
+
+      if (clearBanner) {
+        testCaseBanner.classList.remove("visible");
+      }
+
+      goToStep(1, false);
+    }
+
+    /* =========================================================================
+       10. REGISTRATION SUBMISSION HANDLER
+    ========================================================================= */
+    /**
+     * Flowchart: Age >= 18? NO -> "Registration Declined – Applicant is below
+     * 18 years of age." -> END. The form is locked; only Clear Form restarts.
+     */
+    function endRegistrationUnderage() {
+      appState.registrationEnded = true;
+
+      regFormAlertText.innerHTML =
+        "<strong>Registration Declined – Applicant is below 18 years of age.</strong>" +
+        "<span>Process ended. Click Clear Form to start a new application.</span>";
+      regFormAlert.classList.add("visible");
+
+      registrationForm
+        .querySelectorAll("input, select, textarea, button[type='submit']")
+        .forEach((el) => { el.disabled = true; });
+
+      goToStep(1, true);
+    }
+
+    function handleRegistrationSubmit(event) {
+      if (event) event.preventDefault();
+
+      // Flowchart END state: once declined, the form stays locked until reset
+      if (appState.registrationEnded) return false;
+
+      regFormAlert.classList.remove("visible");
+      regFormAlertText.textContent = "";
+
+      // Flowchart order: each check runs only after the previous one passes.
+      // On the first failure the error is shown and the applicant re-enters that field.
+      const stopAt = (inputEl) => {
+        inputEl.focus();
+        return false;
+      };
+
+      if (!validateFirstName()) return stopAt(firstNameInput);   // First Name empty or contains numbers?
+      if (!validateLastName()) return stopAt(lastNameInput);     // Last Name empty or contains numbers?
+      if (!validateGender()) return stopAt(genderSelect);        // Gender selected?
+
+      const dobResult = validateDOB();                           // Valid DOB? -> Calculate Age
+      if (dobResult.underage) {                                  // Age >= 18? NO -> Declined -> END
+        endRegistrationUnderage();
+        return false;
+      }
+      if (!dobResult.valid) return stopAt(dobInput);
+
+      if (!validateEmail()) return stopAt(emailInput);           // Valid Email Address?
+      if (!validateMobile()) return stopAt(mobileInput);         // Digits only? Exactly 10 digits?
+      if (!validateAddress()) return stopAt(addressInput);       // Address empty?
+
+      // All validations passed: store applicant record in memory and generate credentials
+      appState.registrationValid = true;
+      appState.applicant = {
+        firstName: firstNameInput.value.trim(),
+        lastName: lastNameInput.value.trim(),
+        gender: genderSelect.value,
+        dob: dobInput.value,
+        age: dobResult.age,
+        email: emailInput.value.trim(),
+        mobile: mobileInput.value.trim(),
+        address: addressInput.value.trim()
+      };
+
+      generateCredentials();
+      goToStep(2, false);
+      return true;
+    }
+
+    /* =========================================================================
+       11. EVENT LISTENERS (REAL-TIME INPUT & WORKFLOW CONTROLS)
+    ========================================================================= */
+
+    // Registration real-time field listeners
+    firstNameInput.addEventListener("input", validateFirstName);
+    firstNameInput.addEventListener("blur", validateFirstName);
+
+    lastNameInput.addEventListener("input", validateLastName);
+    lastNameInput.addEventListener("blur", validateLastName);
+
+    genderSelect.addEventListener("change", validateGender);
+
+    // While the date is being picked, only show the live age badge / message.
+    dobInput.addEventListener("change", validateDOB);
+
+    // Once the applicant leaves the Date of Birth field, the flowchart decision applies:
+    // Age >= 18? NO -> "Registration Declined" -> END
+    dobInput.addEventListener("blur", () => {
+      if (appState.registrationEnded || !dobInput.value) return;
+      if (validateDOB().underage) endRegistrationUnderage();
+    });
+
+    emailInput.addEventListener("input", () => {
+      if (emailInput.value.trim().length > 0) validateEmail();
+    });
+    emailInput.addEventListener("blur", validateEmail);
+
+    // Strictly block letters, spaces, special characters, and 11th+ digit on keydown
+    mobileInput.addEventListener("keydown", (e) => {
+      const allowedControlKeys = [
+        "Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight",
+        "ArrowUp", "ArrowDown", "Home", "End", "Enter"
+      ];
+
+      if (allowedControlKeys.includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+
+      // Reject any non-digit single character immediately
+      if (e.key.length === 1 && !/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        updateMobileCounter(mobileInput.value.length, true);
+        setFieldFeedback(mobileInput, mobileMsg, "error", "Invalid Mobile Number. Enter digits only.");
+        return;
+      }
+
+      // Reject 11th digit when field already has 10 digits and nothing is selected to overwrite
+      const hasSelection = mobileInput.selectionStart !== mobileInput.selectionEnd;
+      if (e.key.length === 1 && /^[0-9]$/.test(e.key) && mobileInput.value.length >= 10 && !hasSelection) {
+        e.preventDefault();
+      }
+    });
+
+    // Also sanitize paste or virtual-keyboard inputs via input event
+    mobileInput.addEventListener("input", () => handleMobileLiveInput());
+    mobileInput.addEventListener("blur", () => {
+      if (mobileInput.value.length > 0) validateMobile();
+    });
+
+    addressInput.addEventListener("input", () => {
+      if (addressInput.value.length > 0) validateAddress();
+    });
+    addressInput.addEventListener("blur", validateAddress);
+
+    registrationForm.addEventListener("submit", handleRegistrationSubmit);
+
+    document.getElementById("clearRegFormBtn").addEventListener("click", () => resetDemo(true));
+
+    // Step 2: Credentials controls
+    simulateDispatchFailBtn.addEventListener("click", () => renderDispatchState(false));
+
+    proceedToLoginBtn.addEventListener("click", () => {
+      if (!appState.dispatchSuccess) return;
+      appState.loginAttempts = 0;
+      updateAttemptsUI();
+      goToStep(3, false);
+      loginUsernameInput.focus();
+    });
+
+    // Copy buttons for Demo Credentials (with fallback for local file:// URLs)
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetEl = document.getElementById(btn.dataset.copyTarget);
+        if (!targetEl) return;
+        const text = targetEl.textContent;
+        const markCopied = () => {
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(markCopied).catch(() => {
+            const temp = document.createElement("textarea");
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+            markCopied();
+          });
+        } else {
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand("copy");
+          document.body.removeChild(temp);
+          markCopied();
+        }
+      });
+    });
+
+    // Step 3: Login controls
+    togglePwdBtn.addEventListener("click", () => {
+      const isHidden = loginPasswordInput.type === "password";
+      loginPasswordInput.type = isHidden ? "text" : "password";
+      togglePwdBtn.textContent = isHidden ? "Hide" : "Show";
+    });
+
+    autofillDemoCredsBtn.addEventListener("click", () => {
+      if (appState.accountLocked) return;
+      loginUsernameInput.value = appState.generatedUsername;
+      loginPasswordInput.value = appState.generatedPassword;
+    });
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      validateLogin();
+    });
+
+    // Step 4: Document upload controls (file picker + drag-and-drop)
+    documentFileInput.addEventListener("change", validateDocument);
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const dt = new DataTransfer();
+        dt.items.add(e.dataTransfer.files[0]);
+        documentFileInput.files = dt.files;
+        validateDocument();
+      }
+    });
+
+    document.getElementById("clearDocBtn").addEventListener("click", () => {
+      documentFileInput.value = "";
+      appState.documentSelected = false;
+      appState.documentFormatValid = false;
+      appState.documentSizeValid = false;
+      appState.documentAccepted = false;
+      appState.documentErrorReason = "";
+      appState.documentMeta = null;
+      dropzone.classList.remove("is-valid", "is-invalid");
+      docAlert.className = "alert";
+      docAlertText.innerHTML = "";
+      fileMetaCard.classList.remove("visible");
+      dropzoneTitle.textContent = DROPZONE_DEFAULT_TITLE;
+    });
+
+    finalVerifyBtn.addEventListener("click", () => {
+      makeFinalDecision();
+    });
+
+    // Step 5 & Global Reset buttons
+    backToDocBtn.addEventListener("click", () => {
+      if (appState.loginSuccessful && !appState.accountLocked) {
+        goToStep(4, false);
+      }
+    });
+
+    ["credResetBtn", "loginResetBtn", "docResetBtn", "resultResetBtn"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", () => resetDemo(true));
+    });
+
+    document.getElementById("dismissTestBannerBtn").addEventListener("click", () => {
+      testCaseBanner.classList.remove("visible");
+    });
+
+    // Collapsible Prototype Test Cases Panel Toggle
+    testingPanelToggle.addEventListener("click", () => {
+      const expanded = testingPanelToggle.getAttribute("aria-expanded") === "true";
+      testingPanelToggle.setAttribute("aria-expanded", String(!expanded));
+      testingPanelBody.classList.toggle("open", !expanded);
+    });
+
+    /* =========================================================================
+       12. PROTOTYPE TEST CASES ENGINE (17 SCENARIOS)
+       Every test case inserts realistic dummy data and executes the ACTUAL
+       validation functions and File API—never bypassing any logic.
+    ========================================================================= */
+
+    /**
+     * Helper to generate a YYYY-MM-DD date string N years in the past.
+     */
+    function getDobYearsAgo(yearsAgo) {
+      const d = new Date();
+      d.setFullYear(d.getFullYear() - yearsAgo);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    /**
+     * Helper to populate Registration form inputs cleanly.
+     */
+    function populateRegistrationFields(data) {
+      firstNameInput.value = data.firstName;
+      lastNameInput.value = data.lastName;
+      genderSelect.value = data.gender;
+      dobInput.value = data.dob;
+      emailInput.value = data.email;
+      mobileInput.value = data.mobile;
+      addressInput.value = data.address;
+      updateMobileCounter(data.mobile.replace(/\D/g, "").slice(0, 10).length, false);
+    }
+
+    /**
+     * Returns a baseline valid dummy applicant record.
+     */
+    function getValidDummyApplicant() {
+      return {
+        firstName: "Aarav",
+        lastName: "Sharma",
+        gender: "Male",
+        dob: getDobYearsAgo(22),
+        email: "aarav.sharma@example.com",
+        mobile: "9876543210",
+        address: "42 Academic Lane, CS Department Block, Fictional City 560001"
+      };
+    }
+
+    /**
+     * Helper to programmatically walk through Registration -> Credentials -> Login
+     * using real validation functions, arriving at Step 3 or Step 4.
+     */
+    function prepareUpToStep(targetStep) {
+      resetDemo(false);
+      populateRegistrationFields(getValidDummyApplicant());
+      handleRegistrationSubmit(); // Runs all 7 real validations & generates real credentials
+
+      if (targetStep >= 3) {
+        goToStep(3, false);
+      }
+
+      if (targetStep >= 4) {
+        loginUsernameInput.value = appState.generatedUsername;
+        loginPasswordInput.value = appState.generatedPassword;
+        validateLogin(); // Runs real login comparison & advances to Step 4
+      }
+    }
+
+    /**
+     * Helper to attach a synthetic in-memory File to the <input type="file">
+     * using DataTransfer so validateDocument() inspects it via the real File API.
+     */
+    function attachSyntheticFile(fileName, mimeType, sizeBytes) {
+      const bytes = new Uint8Array(sizeBytes);
+      const file = new File([bytes], fileName, { type: mimeType });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      documentFileInput.files = dt.files;
+      validateDocument();
+    }
+
+    /**
+     * Smooth-scrolls back to the top of the workflow card after launching a test case.
+     */
+    function scrollToWorkspace() {
+      document.querySelector(".stepper-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // Complete specification of all 17 required Prototype Test Cases
+    const PROTOTYPE_TEST_CASES = [
+      {
+        id: "TC-01",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Valid registration",
+        expected: "All fields pass; Registration Successful & Demo Credentials generated.",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          populateRegistrationFields(getValidDummyApplicant());
+          handleRegistrationSubmit();
+          showTestBanner("TC-01 Valid registration", "Valid dummy data passed all 7 validations and generated credentials.");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-02",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Number in First Name",
+        expected: "Displays: “Invalid First Name. Name must not contain numbers.”",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          const data = getValidDummyApplicant();
+          data.firstName = "Aarav99";
+          populateRegistrationFields(data);
+          handleRegistrationSubmit();
+          showTestBanner("TC-02 Number in First Name", "Inserted 'Aarav99' and ran validateFirstName().");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-03",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Number in Last Name",
+        expected: "Displays: “Invalid Last Name. Name must not contain numbers.”",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          const data = getValidDummyApplicant();
+          data.lastName = "Sharma2026";
+          populateRegistrationFields(data);
+          handleRegistrationSubmit();
+          showTestBanner("TC-03 Number in Last Name", "Inserted 'Sharma2026' and ran validateLastName().");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-04",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Gender not selected",
+        expected: "Displays: “Please select Gender.”",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          const data = getValidDummyApplicant();
+          data.gender = "";
+          populateRegistrationFields(data);
+          handleRegistrationSubmit();
+          showTestBanner("TC-04 Gender not selected", "Left Gender blank and ran validateGender().");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-05",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Under-18 applicant",
+        expected: "Displays: “Registration Declined – Applicant is below 18 years of age.”",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          const data = getValidDummyApplicant();
+          data.dob = getDobYearsAgo(16); // Dynamically 16 years old
+          populateRegistrationFields(data);
+          handleRegistrationSubmit();
+          showTestBanner("TC-05 Under-18 applicant", "Loaded a 16-year-old DOB and executed calculateAge() + validateDOB().");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-06",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Invalid email",
+        expected: "Displays: “Invalid Email Address. Please enter a valid email.”",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          const data = getValidDummyApplicant();
+          data.email = "student-at-college";
+          populateRegistrationFields(data);
+          handleRegistrationSubmit();
+          showTestBanner("TC-06 Invalid email", "Inserted 'student-at-college' and ran validateEmail().");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-07",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Mobile fewer than 10 digits",
+        expected: "Live counter shows 7/10 and displays: “Invalid Mobile Number. Enter exactly 10 digits.”",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          const data = getValidDummyApplicant();
+          data.mobile = "9876543";
+          populateRegistrationFields(data);
+          handleRegistrationSubmit();
+          showTestBanner("TC-07 Mobile fewer than 10 digits", "Entered 7 digits ('9876543') and ran validateMobile().");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-08",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Mobile more than 10 digits",
+        expected: "11th+ digits are blocked; capped at 10/10 with “Valid mobile number.”",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          const data = getValidDummyApplicant();
+          data.mobile = "";
+          populateRegistrationFields(data);
+          // Attempt to enter 13 digits through the real live input sanitizer
+          handleMobileLiveInput("9876543210999");
+          validateFirstName();
+          validateLastName();
+          validateGender();
+          validateDOB();
+          validateEmail();
+          validateAddress();
+          showTestBanner(
+            "TC-08 Mobile more than 10 digits",
+            "Attempted '9876543210999' (13 digits). JS + maxlength='10' blocked digits beyond 10 -> capped at '9876543210' (10/10)."
+          );
+          mobileInput.focus();
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-09",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Letters in Mobile Number",
+        expected: "Non-digits stripped; displays: “Invalid Mobile Number. Enter digits only.”",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          const data = getValidDummyApplicant();
+          data.mobile = "";
+          populateRegistrationFields(data);
+          // Feed mixed letters & digits into the real mobile input handler
+          handleMobileLiveInput("98765abc12");
+          showTestBanner(
+            "TC-09 Letters in Mobile Number",
+            "Attempted '98765abc12'. Letters were removed by JS and error message displayed."
+          );
+          mobileInput.focus();
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-10",
+        category: "Registration",
+        catClass: "cat-reg",
+        title: "Empty Residential Address",
+        expected: "Whitespace trimmed; displays: “Residential Address cannot be empty.”",
+        btnLabel: "Load Test Data",
+        run: () => {
+          resetDemo(false);
+          const data = getValidDummyApplicant();
+          data.address = "     "; // Spaces only to verify .trim()
+          populateRegistrationFields(data);
+          handleRegistrationSubmit();
+          showTestBanner("TC-10 Empty Residential Address", "Inserted whitespace-only address and ran validateAddress().");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-11",
+        category: "Login",
+        catClass: "cat-login",
+        title: "Invalid login",
+        expected: "Displays: “Incorrect Username or Password.” & “You have 2 login attempt(s) remaining.”",
+        btnLabel: "Run Test",
+        run: () => {
+          prepareUpToStep(3);
+          loginUsernameInput.value = "wrong.user";
+          loginPasswordInput.value = "WrongPass123";
+          validateLogin();
+          showTestBanner("TC-11 Invalid login", "Registered valid applicant, moved to Login, and submitted wrong credentials once.");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-12",
+        category: "Login",
+        catClass: "cat-login",
+        title: "Three incorrect login attempts",
+        expected: "Displays: “Account Locked – Maximum login attempts exceeded.” & disables login.",
+        btnLabel: "Run Test",
+        run: () => {
+          prepareUpToStep(3);
+          for (let i = 0; i < 3; i++) {
+            loginUsernameInput.value = "wrong.user";
+            loginPasswordInput.value = `WrongPass${i + 1}`;
+            validateLogin();
+          }
+          showTestBanner("TC-12 Three incorrect login attempts", "Executed 3 invalid validateLogin() calls; account is now locked.");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-13",
+        category: "Document",
+        catClass: "cat-doc",
+        title: "No document selected",
+        expected: "Displays: “Please upload an identity document.”",
+        btnLabel: "Run Test",
+        run: () => {
+          prepareUpToStep(4);
+          documentFileInput.value = "";
+          makeFinalDecision(); // Triggers validateDocument() for empty selection
+          showTestBanner("TC-13 No document selected", "Logged in and attempted verification with no file selected.");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-14",
+        category: "Document",
+        catClass: "cat-doc",
+        title: "Unsupported document format",
+        expected: "Displays: “Unsupported Document Format. Upload PDF, JPG or PNG.”",
+        btnLabel: "Run Test",
+        run: () => {
+          prepareUpToStep(4);
+          attachSyntheticFile(
+            "dummy_essay.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            18 * 1024
+          );
+          showTestBanner("TC-14 Unsupported document format", "Created a dummy .docx File object and passed it to validateDocument().");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-15",
+        category: "Document",
+        catClass: "cat-doc",
+        title: "File larger than 2 MB",
+        expected: "Displays: “File size exceeds the maximum limit of 2 MB.”",
+        btnLabel: "Run Test",
+        run: () => {
+          prepareUpToStep(4);
+          attachSyntheticFile("oversized_dummy_scan.pdf", "application/pdf", Math.round(2.5 * 1024 * 1024));
+          showTestBanner("TC-15 File larger than 2 MB", "Created a 2.50 MB dummy PDF File object and passed it to validateDocument().");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-16",
+        category: "Document",
+        catClass: "cat-doc",
+        title: "Valid document",
+        expected: "Displays: “Document Accepted.” with File Name, Type, and Size.",
+        btnLabel: "Run Test",
+        run: () => {
+          prepareUpToStep(4);
+          attachSyntheticFile("dummy_college_id.pdf", "application/pdf", 145 * 1024);
+          showTestBanner("TC-16 Valid document", "Created a 145 KB dummy PDF File object and validated it via File API.");
+          scrollToWorkspace();
+        }
+      },
+      {
+        id: "TC-17",
+        category: "End-to-End",
+        catClass: "cat-e2e",
+        title: "Complete successful application",
+        expected: "Displays: “Application Approved.” & Simulated Voter ID (VID-YYYY-XXXXXX).",
+        btnLabel: "Run Full Flow",
+        run: () => {
+          prepareUpToStep(4);
+          attachSyntheticFile("dummy_verified_id.png", "image/png", 210 * 1024);
+          makeFinalDecision();
+          showTestBanner(
+            "TC-17 Complete successful application",
+            "Ran full workflow: Registration -> Credentials -> Login -> File API Validation -> Final Approval."
+          );
+          scrollToWorkspace();
+        }
+      }
+    ];
+
+    /**
+     * Renders the 17 test cases into the collapsible Prototype Test Cases table.
+     */
+    function renderTestCasesTable() {
+      testCasesTableBody.innerHTML = "";
+
+      PROTOTYPE_TEST_CASES.forEach((tc) => {
+        const tr = document.createElement("tr");
+
+        const tdId = document.createElement("td");
+        tdId.style.fontFamily = "var(--font-mono)";
+        tdId.style.fontWeight = "700";
+        tdId.textContent = tc.id;
+
+        const tdCat = document.createElement("td");
+        tdCat.innerHTML = `<span class="cat-badge ${tc.catClass}">${tc.category}</span>`;
+
+        const tdTitle = document.createElement("td");
+        tdTitle.innerHTML = `<strong>${tc.title}</strong>`;
+
+        const tdExp = document.createElement("td");
+        tdExp.textContent = tc.expected;
+
+        const tdAct = document.createElement("td");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-secondary btn-sm";
+        btn.textContent = tc.btnLabel;
+        btn.addEventListener("click", tc.run);
+        tdAct.appendChild(btn);
+
+        tr.append(tdId, tdCat, tdTitle, tdExp, tdAct);
+        testCasesTableBody.appendChild(tr);
+      });
+    }
+
+    /* =========================================================================
+       13. INITIALIZATION ON PAGE LOAD
+    ========================================================================= */
+    renderTestCasesTable();
+    resetDemo(true);
+  </script>
+</body>
+
+</html>
